@@ -6,7 +6,8 @@ function copyBuffer (cur) {
     return Buffer.from(cur)
   }
 
-  return new cur.constructor(cur.buffer.slice(), cur.byteOffset, cur.length)
+  const length = cur instanceof DataView ? cur.byteLength : cur.length
+  return new cur.constructor(cur.buffer.slice(), cur.byteOffset, length)
 }
 
 function rfdc (opts) {
@@ -52,6 +53,7 @@ function rfdc (opts) {
     if (o.constructor !== Object && (handler = constructorHandlers.get(o.constructor))) {
       return handler(o, clone)
     }
+    if (ArrayBuffer.isView(o)) return copyBuffer(o)
     const o2 = {}
     for (const k in o) {
       if (Object.hasOwnProperty.call(o, k) === false) continue
@@ -75,6 +77,7 @@ function rfdc (opts) {
     if (o.constructor !== Object && (handler = constructorHandlers.get(o.constructor))) {
       return handler(o, cloneProto)
     }
+    if (ArrayBuffer.isView(o)) return copyBuffer(o)
     const o2 = {}
     for (const k in o) {
       const cur = o[k]
@@ -139,6 +142,7 @@ function rfdcCircles (opts) {
     if (o.constructor !== Object && (handler = constructorHandlers.get(o.constructor))) {
       return handler(o, clone)
     }
+    if (ArrayBuffer.isView(o)) return copyBuffer(o)
     const o2 = {}
     refs.push(o)
     refsNew.push(o2)
@@ -171,6 +175,7 @@ function rfdcCircles (opts) {
     if (o.constructor !== Object && (handler = constructorHandlers.get(o.constructor))) {
       return handler(o, cloneProto)
     }
+    if (ArrayBuffer.isView(o)) return copyBuffer(o)
     const o2 = {}
     refs.push(o)
     refsNew.push(o2)
