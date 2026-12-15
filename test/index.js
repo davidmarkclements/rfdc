@@ -283,6 +283,15 @@ function types (clone, label) {
     deepEqual(Array.from(cloned.view2), [input2, input3], 'cloned value content is correct')
     deepEqual(Array.from(cloned.view3), [input1, 0, input2, input3], 'cloned value content is correct')
   })
+  test(`${label} preserves array length with extra properties and trailing holes`, async ({ is }) => {
+    const withProp = [1, 2]
+    withProp.foo = 3
+    const clonedWithProp = clone(withProp)
+    is(clonedWithProp.length, 2, 'extra property does not inflate length')
+    is(clonedWithProp.foo, 3, 'extra property is copied')
+    const sparse = [1, ,]
+    is(clone(sparse).length, 2, 'trailing hole keeps length')
+  })
   test(`${label} - maps`, async ({ same, isNot }) => {
     const map = new Map([['a', 1]])
     same(Array.from(clone(map)), [['a', 1]], 'same value')
