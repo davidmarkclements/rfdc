@@ -108,6 +108,52 @@ test('circles and proto option – deep circular array', async ({
   is(c.nest[2], c, 'circular references point to copied parent')
   isNot(c.nest[2], o, 'circular references do not point to original parent')
 })
+for (const proto of [false, true]) {
+  test(`circles option - recover from a throwing getter (proto: ${proto})`, async ({ throws, is, isNot }) => {
+    const copy = rfdc({ circles: true, proto })
+    const error = new Error('getter failed')
+    const input = { value: 1, nest: {} }
+    input.self = input
+    input.nest.parent = input
+    Object.defineProperty(input.nest, 'bad', {
+      configurable: true,
+      enumerable: true,
+      get () { throw error }
+    })
+
+    throws(() => copy(input), error, 'propagates the original failure')
+    delete input.nest.bad
+    input.value = 2
+    const result = copy(input)
+    isNot(result, input, 'creates a new root')
+    isNot(result.nest, input.nest, 'creates a new child')
+    is(result.self, result, 'self-reference uses the new clone')
+    is(result.nest.parent, result, 'nested reference uses the new clone')
+    is(result.self.value, 2, 'does not retain values from the failed clone')
+  })
+
+  test(`circles option - recover from a throwing handler (proto: ${proto})`, async ({ throws, is }) => {
+    class Foo {}
+    const error = new Error('handler failed')
+    const copy = rfdc({
+      circles: true,
+      proto,
+      constructorHandlers: [[Foo, () => { throw error }]]
+    })
+    const input = { nest: { bad: new Foo() } }
+    input.self = input
+    input.nest.parent = input
+
+    throws(() => copy(input), error, 'propagates the handler failure')
+    delete input.nest.bad
+    const result = copy(input)
+    is(result.self, result, 'self-reference survives a failed handler')
+    is(result.nest.parent, result, 'nested reference survives a failed handler')
+    const second = copy(input)
+    is(second.self, second, 'subsequent calls remain independent')
+  })
+}
+
 test('custom constructor handler', async ({ same, ok, isNot }) => {
   class Foo {
     constructor (s) {
