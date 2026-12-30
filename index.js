@@ -142,26 +142,29 @@ function rfdcCircles (opts) {
     const o2 = {}
     refs.push(o)
     refsNew.push(o2)
-    for (const k in o) {
-      if (Object.hasOwnProperty.call(o, k) === false) continue
-      const cur = o[k]
-      if (typeof cur !== 'object' || cur === null) {
-        o2[k] = cur
-      } else if (cur.constructor !== Object && (handler = constructorHandlers.get(cur.constructor))) {
-        o2[k] = handler(cur, clone)
-      } else if (ArrayBuffer.isView(cur)) {
-        o2[k] = copyBuffer(cur)
-      } else {
-        const i = refs.indexOf(cur)
-        if (i !== -1) {
-          o2[k] = refsNew[i]
+    try {
+      for (const k in o) {
+        if (Object.hasOwnProperty.call(o, k) === false) continue
+        const cur = o[k]
+        if (typeof cur !== 'object' || cur === null) {
+          o2[k] = cur
+        } else if (cur.constructor !== Object && (handler = constructorHandlers.get(cur.constructor))) {
+          o2[k] = handler(cur, clone)
+        } else if (ArrayBuffer.isView(cur)) {
+          o2[k] = copyBuffer(cur)
         } else {
-          o2[k] = clone(cur)
+          const i = refs.indexOf(cur)
+          if (i !== -1) {
+            o2[k] = refsNew[i]
+          } else {
+            o2[k] = clone(cur)
+          }
         }
       }
+    } finally {
+      refs.pop()
+      refsNew.pop()
     }
-    refs.pop()
-    refsNew.pop()
     return o2
   }
 
@@ -174,25 +177,28 @@ function rfdcCircles (opts) {
     const o2 = {}
     refs.push(o)
     refsNew.push(o2)
-    for (const k in o) {
-      const cur = o[k]
-      if (typeof cur !== 'object' || cur === null) {
-        o2[k] = cur
-      } else if (cur.constructor !== Object && (handler = constructorHandlers.get(cur.constructor))) {
-        o2[k] = handler(cur, cloneProto)
-      } else if (ArrayBuffer.isView(cur)) {
-        o2[k] = copyBuffer(cur)
-      } else {
-        const i = refs.indexOf(cur)
-        if (i !== -1) {
-          o2[k] = refsNew[i]
+    try {
+      for (const k in o) {
+        const cur = o[k]
+        if (typeof cur !== 'object' || cur === null) {
+          o2[k] = cur
+        } else if (cur.constructor !== Object && (handler = constructorHandlers.get(cur.constructor))) {
+          o2[k] = handler(cur, cloneProto)
+        } else if (ArrayBuffer.isView(cur)) {
+          o2[k] = copyBuffer(cur)
         } else {
-          o2[k] = cloneProto(cur)
+          const i = refs.indexOf(cur)
+          if (i !== -1) {
+            o2[k] = refsNew[i]
+          } else {
+            o2[k] = cloneProto(cur)
+          }
         }
       }
+    } finally {
+      refs.pop()
+      refsNew.pop()
     }
-    refs.pop()
-    refsNew.pop()
     return o2
   }
 }
